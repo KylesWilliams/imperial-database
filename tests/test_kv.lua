@@ -37,3 +37,7 @@ local ok,why=store:batch({{kind="set",key="a",value="1"},{kind="delete",key="b"}
 assert(not ok and why=="forced failure" and statements[#statements]=="ROLLBACK")
 adapter.query=previous
 print("Batch transaction tests passed (mock adapter)")
+
+local before=#statements
+assert(not pcall(function() store:batch({[1]={kind="delete",key="a"},[3]={kind="delete",key="b"}}) end))
+assert(#statements==before)
