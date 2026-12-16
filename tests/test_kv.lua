@@ -21,3 +21,19 @@ local value,err=store:get("x")
 assert(value==nil and err=="mock error")
 assert(not DB.open(adapter,"example"))
 print("Database adapter tests passed")
+
+fail=false
+assert(store:batch({{kind="set",key="a",value="1"},{kind="delete",key="b"}}))
+assert(statements[#statements-3]=="BEGIN IMMEDIATE" and statements[#statements]=="COMMIT")
+local count=#statements
+assert(not pcall(function() store:batch({{kind="set",key="a",value="1"},{kind="invalid",key="b"}}) end))
+assert(#statements==count)
+local previous=adapter.query
+adapter.query=function(q)
+    if q:match("^DELETE") then statements[#statements+1]=q; return false,"forced failure" end
+    return previous(q)
+end
+local ok,why=store:batch({{kind="set",key="a",value="1"},{kind="delete",key="b"}})
+assert(not ok and why=="forced failure" and statements[#statements]=="ROLLBACK")
+adapter.query=previous
+print("Batch transaction tests passed (mock adapter)")
