@@ -15,3 +15,6 @@ end
 function ImperialDatabase.MigrateSQLite(namespace,migrations)
     return ImperialDatabase.migrate(sqliteAdapter(),namespace,migrations)
 end
+
+local MySQL=include("imperial_database/mysql.lua")
+ImperialDatabase.MySQL=MySQL.open
