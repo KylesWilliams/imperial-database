@@ -1,6 +1,6 @@
 -- Adapter contract: query(statement) -> rows or nil, false on error; quote(value) -> SQL literal.
 local DB={}
-DB.version="0.1.0"
+DB.version="0.2.0"
 function DB.open(adapter, namespace)
     assert(type(adapter)=="table" and type(adapter.query)=="function" and type(adapter.quote)=="function","invalid adapter")
     assert(type(namespace)=="string" and #namespace<=40 and namespace:match("^[a-z][a-z0-9_]*$"),"invalid namespace")
@@ -25,6 +25,36 @@ function DB.open(adapter, namespace)
     end
     function store:delete(k)
         return run("DELETE FROM "..name.." WHERE k="..key(k))
+    end
+    -- Batch is synchronous and owns its transaction. Do not nest in another transaction.
+    function store:batch(operations)
+        assert(type(operations)=="table" and #operations>0 and #operations<=100,"expected 1-100 operations")
+        local statements={}
+        for i,op in ipairs(operations) do
+            assert(type(op)=="table","invalid operation")
+            local k=key(op.key)
+            if op.kind=="set" then
+                assert(type(op.value)=="string" and #op.value<=65536 and not op.value:find("%z"),"invalid value")
+                statements[i]="INSERT OR REPLACE INTO "..name.." (k,v) VALUES ("..k..","..adapter.quote(op.value)..")"
+            elseif op.kind=="delete" then
+                statements[i]="DELETE FROM "..name.." WHERE k="..k
+            else error("unsupported operation") end
+        end
+        local ok,err=run("BEGIN IMMEDIATE")
+        if not ok then return nil,err end
+        local executed,success,failure=pcall(function()
+            for _,statement in ipairs(statements) do
+                local done,why=run(statement)
+                if not done then return nil,why end
+            end
+            local committed,why=run("COMMIT")
+            if not committed then return nil,why end
+            return true
+        end)
+        if executed and success then return true end
+        local rolled,rollbackOK=pcall(run,"ROLLBACK")
+        if not rolled or not rollbackOK then return nil,"transaction failed; rollback also failed; inspect database state" end
+        return nil,executed and failure or tostring(success)
     end
     return store
 end
