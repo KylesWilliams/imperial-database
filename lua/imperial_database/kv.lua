@@ -29,6 +29,13 @@ function DB.open(adapter, namespace)
     -- Batch is synchronous and owns its transaction. Do not nest in another transaction.
     function store:batch(operations)
         assert(type(operations)=="table" and #operations>0 and #operations<=100,"expected 1-100 operations")
+        local length=#operations
+        local entries=0
+        for index in pairs(operations) do
+            assert(type(index)=="number" and index%1==0 and index>=1 and index<=length,"expected dense operations array")
+            entries=entries+1
+        end
+        assert(entries==length,"expected dense operations array")
         local statements={}
         for i,op in ipairs(operations) do
             assert(type(op)=="table","invalid operation")
