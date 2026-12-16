@@ -1,6 +1,6 @@
 -- Adapter contract: query(statement) -> rows or nil, false on error; quote(value) -> SQL literal.
 local DB={}
-DB.version="0.3.0"
+DB.version="0.4.0"
 function DB.open(adapter, namespace)
     assert(type(adapter)=="table" and type(adapter.query)=="function" and type(adapter.quote)=="function","invalid adapter")
     assert(type(namespace)=="string" and #namespace<=40 and namespace:match("^[a-z][a-z0-9_]*$"),"invalid namespace")
