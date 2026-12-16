@@ -1,21 +1,22 @@
 # Imperial Database
 
-**Status: Planning / pre-alpha. No working implementation or released package yet.**
+[![CI](https://github.com/KylesWilliams/imperial-database/actions/workflows/tests.yml/badge.svg)](https://github.com/KylesWilliams/imperial-database/actions)
 
-A lightweight GLua data-access layer with SQLite support and a planned optional MySQL adapter.
+**v0.1.0 development preview · MIT · GLua / SQLite**
 
-## Planned scope
+Server-side namespaced string key-value store using GMod's SQLite API. Validates table identifiers and quotes values with sql.SQLStr. Does not expose an arbitrary SQL endpoint to clients.
 
-- Safe SQLite data access and query helpers
-- Versioned migrations and transaction handling
-- Optional MySQL adapter with explicit async semantics
+Copy to garrysmod/addons/imperial-database. In server-side code:
 
-## First milestone
+```lua
+local store, err = ImperialDatabase.SQLite("example")
+assert(store, err)
+assert(store:set("greeting", "hello"))
+local value, readError = store:get("greeting")
+print(value, readError)
+assert(store:delete("greeting"))
+```
 
-SQLite migrations and CRUD examples pass tests; MySQL support is separately verified before being advertised as implemented.
+A missing key returns nil without an error. Query failure returns nil and an error message. Keys and values are bounded strings. The adapter contract is SQLite-specific; MySQL, migrations, transactions, async queues and relational query builders are not implemented. Never use this to store passwords or secrets without appropriate safeguards. SQLite calls are synchronous; test workload costs.
 
-See [ROADMAP.md](ROADMAP.md) for the implementation plan. Please do not treat this repository as an installable package until the first working preview is published and tested.
-
-Part of Imperial Open Source. Independent community project; not affiliated with Facepunch, Valve or Discord. No private Imperial server code or proprietary assets are included.
-
-Existing companion tools: [Model Tools](https://github.com/KylesWilliams/imperial-model-tools), [DevKit](https://github.com/KylesWilliams/imperial-devkit), [UI](https://github.com/KylesWilliams/imperial-ui).
+Run `lua5.1 tests/test_kv.lua`. Tests use a mock adapter, not actual SQLite or GMod. CI configured; engine verification pending. No private Imperial server data included.
